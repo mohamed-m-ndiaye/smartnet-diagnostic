@@ -1,0 +1,7 @@
+{
+  "departments": {
+    "reseau":    {"channels": ["ntfy", "email"], "ntfy_topic": "un-nom-long-et-aleatoire", "emails": ["reseau@exemple.com"], "phones": []},
+    "systemes":  {"channels": ["ntfy", "email"], "ntfy_topic": "un-nom-long-et-aleatoire", "emails": ["systemes@exemple.com"], "phones": []},
+    "direction": {"channels": ["ntfy"],          "ntfy_topic": "un-nom-long-et-aleatoire", "emails": [], "phones": []}
+  }
+}
