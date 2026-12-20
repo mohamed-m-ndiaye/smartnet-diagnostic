@@ -69,15 +69,70 @@ streamlit run app.py                      # interface de diagnostic
 
 ## Alertes
 
-Les alertes sont envoyées par département selon la panne (`alerting.py`). Par défaut, aucun destinataire réel : copier `alert_config.example.json` en `alert_config.local.json` (ignoré par Git) et le remplir. Les secrets se passent par variables d'environnement, jamais dans le code :
+À chaque panne détectée, `alerting.py` prévient les départements concernés (ntfy, mail, SMS). Aucune coordonnée réelle n'est dans le dépôt : **chacun renseigne les siennes en local**.
+
+### 1. Où mettre le topic ntfy, le mail et le numéro
+
+Copier le modèle, puis le modifier :
 
 ```bash
-export SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_USER=... SMTP_PASS=...   # mail
-export TWILIO_SID=... TWILIO_TOKEN=... TWILIO_FROM=...                        # SMS (optionnel)
-export ALERT_DRY_RUN=0      # 1 = n'envoie rien, affiche seulement
+cp alert_config.example.json alert_config.local.json
 ```
 
-ntfy : installer l'application, s'abonner à son topic (choisir un nom long et imprévisible).
+`alert_config.local.json` est ignoré par Git (il ne sera jamais publié). Exemple :
+
+```json
+{
+  "departments": {
+    "reseau":    {"channels": ["ntfy", "email", "sms"],
+                  "ntfy_topic": "mon-topic-long-et-aleatoire",
+                  "emails": ["admin.reseau@mondomaine.com"],
+                  "phones": ["+221770000000"]},
+    "systemes":  {"channels": ["ntfy", "email"],
+                  "ntfy_topic": "mon-topic-long-et-aleatoire",
+                  "emails": ["admin.systemes@mondomaine.com"],
+                  "phones": []},
+    "direction": {"channels": ["ntfy"],
+                  "ntfy_topic": "mon-topic-long-et-aleatoire",
+                  "emails": [],
+                  "phones": []}
+  }
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `channels` | canaux utilisés par le département : `ntfy`, `email`, `sms` |
+| `ntfy_topic` | nom du topic ntfy (l'application sur le téléphone doit s'y abonner) |
+| `emails` | liste des adresses qui reçoivent le mail |
+| `phones` | numéros au format international (`+221...`) pour les SMS |
+
+Quelle panne prévient quel département : `routing` dans `alerting.py` (par défaut : réseau pour congestion, perte et latence ; réseau + systèmes pour le DNS ; réseau + systèmes + direction pour une rupture). Le fichier doit être lancé depuis le dossier du projet (là où se trouve `alert_config.local.json`).
+
+### 2. Secrets (jamais dans un fichier du projet)
+
+```bash
+# mail (Gmail : créer un « mot de passe d'application »)
+export SMTP_HOST=smtp.gmail.com SMTP_PORT=587
+export SMTP_USER=mon.adresse@gmail.com SMTP_PASS='mot_de_passe_application'
+
+# SMS (optionnel, via Twilio)
+export TWILIO_SID=... TWILIO_TOKEN=... TWILIO_FROM=+1...
+
+export ALERT_DRY_RUN=0      # 0 = envoi réel, 1 = simulation (rien n'est envoyé)
+```
+
+### 3. ntfy sur le téléphone
+
+Installer l'application **ntfy**, puis s'abonner au topic choisi. Choisir un nom **long et imprévisible** : sur ntfy.sh, toute personne qui connaît le nom peut lire et envoyer des messages.
+
+### 4. Tester
+
+```bash
+ALERT_DRY_RUN=0 python3 -c "
+import alerting
+for r in alerting.notify('rupture_connectivite', 0.97, force=True): print(r)"
+```
 
 ### Exemple d'alerte reçue sur téléphone (panne : rupture de connectivité)
 
