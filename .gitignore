@@ -1,0 +1,7 @@
+.venv/
+# secrets et fichiers lourds / generes
+alert_config.local.json
+model.joblib
+__pycache__/
+.ipynb_checkpoints/
+*.lease
